@@ -5,7 +5,9 @@ services:
     name: danfoss-drivewatch
     runtime: python
     plan: free
-    region: frankfurt
+    # Supabase project is in Mumbai (ap-south-1); Singapore is the closest
+    # Render free region. Change both if you relocate the deployment.
+    region: singapore
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
     healthCheckPath: /api/health
