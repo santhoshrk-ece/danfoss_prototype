@@ -1,0 +1,24 @@
+[Unit]
+Description=DriveWatch read-only Danfoss FC 301/302 edge gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fc301gw
+Group=fc301gw
+SupplementaryGroups=dialout
+EnvironmentFile=/etc/fc301-gateway/gateway.env
+ExecStart=/opt/fc301-gateway/venv/bin/python /opt/fc301-gateway/gateway.py --config /etc/fc301-gateway/config.json
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fc301-gateway
+# Uncomment to keep the service usable if it is moved to a 32-bit image:
+# LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

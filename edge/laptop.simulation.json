@@ -1,0 +1,17 @@
+{
+  "gateway_id": "laptop-gateway-01",
+  "site_id": "demo-lab",
+  "drive_id": "FC301-LAPTOP-SIM-01",
+  "tenant_id": "danfoss-demo",
+  "poll_interval_seconds": 5,
+  "simulation": true,
+  "spool_path": "data/laptop-gateway-outbox.db",
+  "max_outbox_rows": 20000,
+  "cloud": {
+    "ingest_url": "http://127.0.0.1:8000/api/v1/ingest/telemetry",
+    "token_env": "FC301_GATEWAY_TOKEN",
+    "require_token": false,
+    "timeout_seconds": 5
+  },
+  "sensors": {}
+}

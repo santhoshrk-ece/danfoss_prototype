@@ -1,0 +1,43 @@
+# DriveWatch deployment blueprint (Render + Supabase).
+# Docs: docs/DEPLOY_RENDER_SUPABASE.md
+services:
+  - type: web
+    name: danfoss-drivewatch
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      # Supabase connection string. Use the transaction pooler (port 6543) and
+      # keep ?sslmode=require. Set the value in the Render dashboard.
+      - key: DATABASE_URL
+        sync: false
+      # Shared secret used by the Raspberry Pi gateway (X-Gateway-Token).
+      # Generate a long random value and put the same value on the Pi.
+      - key: GATEWAY_INGEST_TOKEN
+        sync: false
+      # Optional HTTP Basic auth for the dashboard. Leave empty to disable.
+      - key: DASHBOARD_USER
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: DEMO_SEED
+        value: "true"
+      - key: STALE_AFTER_SECONDS
+        value: "60"
+      - key: RETENTION_DAYS
+        value: "30"
+      # Optional notification channels (leave unset to disable).
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
+      - key: ALERT_WEBHOOK_URL
+        sync: false
+      - key: NOTIFY_SIMULATED
+        value: "false"

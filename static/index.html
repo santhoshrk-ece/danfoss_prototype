@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DriveWatch | Danfoss Drive Monitor</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark">D</span><span>DriveWatch</span><small>DANFOSS DRIVE MONITORING</small></div>
+      <div class="top-actions">
+        <span class="demo-badge">PROTOTYPE &middot; READ-ONLY</span>
+        <button id="demoBtn" class="ghost-btn" title="Insert one simulated sample for the demo drives">Demo tick</button>
+        <span id="cloudStatus" class="connection"><i></i> Connecting</span>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <p class="eyebrow">CENTRALIZED CONDITION INTELLIGENCE</p>
+          <h1>Fleet visibility, without the site visit.</h1>
+          <p class="subtle">Read-only monitoring &middot; Raspberry Pi edge gateway &middot; Render + Supabase</p>
+        </div>
+        <div class="last-update">Last refreshed <strong id="lastUpdated">&mdash;</strong><button id="refreshBtn">Refresh now</button></div>
+      </section>
+
+      <section class="summary" id="summary"></section>
+
+      <section class="panel fleet-panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">ASSET OVERVIEW</p><h2>Monitored drives</h2></div>
+          <span class="freshness" id="freshness">Freshness limit: &mdash;</span>
+        </div>
+        <div class="fleet-wrap">
+          <table>
+            <thead><tr><th>Drive / site</th><th>State</th><th>Output</th><th>Motor temperature</th><th>Vibration</th><th>Edge</th><th>Health</th><th>Last seen</th></tr></thead>
+            <tbody id="fleetRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="detail-grid">
+        <article class="panel detail-head">
+          <div><p class="eyebrow">SELECTED ASSET</p><h2 id="driveName">Choose a drive</h2><p id="driveMeta" class="subtle">&mdash;</p></div>
+          <div id="conditionPill" class="condition-pill">&mdash;</div>
+        </article>
+
+        <article class="panel prediction">
+          <p class="eyebrow">CONDITION RISK</p>
+          <div class="score-row">
+            <strong id="healthScore">&mdash;</strong>
+            <div><span>Health score</span><p id="predictionText">Select a drive to assess it.</p></div>
+          </div>
+          <div class="confidence"><span>DATA CONFIDENCE</span><div><i id="confidenceBar"></i></div><b id="confidenceValue">&mdash;</b></div>
+          <div id="contributors" class="contributors"></div>
+        </article>
+
+        <article class="panel chart-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">24-HOUR HISTORY</p><h2>Temperature &amp; vibration</h2></div>
+            <div class="legend"><span><i class="temp"></i><b id="tempLabel">Motor &deg;C</b></span><span><i class="vibe"></i><b id="vibeLabel">Vibration</b></span></div>
+          </div>
+          <div id="trendChart" class="chart" aria-label="Temperature and vibration trend"></div>
+        </article>
+
+        <article class="panel metrics">
+          <div class="panel-heading"><div><p class="eyebrow">LIVE TELEMETRY</p><h2>Latest quality-checked values</h2></div></div>
+          <div id="metricGrid" class="metric-grid"></div>
+        </article>
+
+        <article class="panel events">
+          <div class="panel-heading"><div><p class="eyebrow">INCIDENTS</p><h2>Alarm &amp; condition timeline</h2></div></div>
+          <div id="eventList" class="event-list"></div>
+        </article>
+      </section>
+    </main>
+    <footer>Prototype only &mdash; condition scoring supports maintenance review and is not a safety, protection or drive-control function.</footer>
+    <script src="/static/app.js"></script>
+  </body>
+</html>

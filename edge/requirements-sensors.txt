@@ -1,0 +1,5 @@
+pymodbus>=3.7,<4.0
+requests>=2.32,<3.0
+# Vibration daemon only (Raspberry Pi):
+numpy>=1.26,<3.0
+smbus2>=0.4,<1.0

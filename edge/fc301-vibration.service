@@ -1,0 +1,21 @@
+[Unit]
+Description=DriveWatch MPU6050 vibration feature daemon
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fc301gw
+Group=fc301gw
+SupplementaryGroups=i2c
+ExecStart=/opt/fc301-gateway/venv/bin/python /opt/fc301-gateway/sensors/mpu6050_features.py --out /var/lib/fc301-gateway/condition.json --rate 1000 --window 1.0 --band 10 250
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/fc301-gateway
+
+[Install]
+WantedBy=multi-user.target

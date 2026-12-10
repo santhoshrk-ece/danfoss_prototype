@@ -1,0 +1,119 @@
+{
+  "gateway_id": "pi4-bench-01",
+  "site_id": "bench-lab",
+  "drive_id": "FC301-BENCH-01",
+  "tenant_id": "danfoss-demo",
+  "poll_interval_seconds": 5,
+  "simulation": false,
+  "spool_path": "/var/lib/fc301-gateway/outbox.db",
+  "max_outbox_rows": 200000,
+  "cloud": {
+    "ingest_url": "https://your-service-name.onrender.com/api/v1/ingest/telemetry",
+    "token_env": "FC301_GATEWAY_TOKEN",
+    "require_token": true,
+    "timeout_seconds": 10,
+    "ca_bundle": null
+  },
+  "modbus": {
+    "port": "/dev/ttyUSB0",
+    "baudrate": 9600,
+    "parity": "E",
+    "stopbits": 1,
+    "bytesize": 8,
+    "timeout_seconds": 1,
+    "slave_id": 1,
+    "registers": {
+      "status_word": {
+        "address": 16030,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "bitfield"
+      },
+      "output_frequency_hz": {
+        "address": 16130,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 0.01,
+        "unit": "Hz"
+      },
+      "output_current_a": {
+        "address": 16140,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 0.01,
+        "unit": "A"
+      },
+      "output_voltage_v": {
+        "address": 16120,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 0.1,
+        "unit": "V"
+      },
+      "power_kw": {
+        "address": 16100,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 0.01,
+        "unit": "kW"
+      },
+      "dc_link_voltage_v": {
+        "address": 16300,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "V"
+      },
+      "speed_rpm": {
+        "address": 16170,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "rpm"
+      },
+      "heatsink_temp_c": {
+        "address": 16340,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "degC"
+      },
+      "alarm_code": {
+        "address": 16900,
+        "count": 2,
+        "kind": "uint32",
+        "scale": 1,
+        "unit": "bitfield"
+      },
+      "warning_code": {
+        "address": 16920,
+        "count": 2,
+        "kind": "uint32",
+        "scale": 1,
+        "unit": "bitfield"
+      }
+    }
+  },
+  "sensors": {
+    "ds18b20_device": "/sys/bus/w1/devices/28-000000000000/w1_slave",
+    "condition_file": "/var/lib/fc301-gateway/condition.json",
+    "condition_max_age_seconds": 15
+  },
+  "local_limits": {
+    "motor_temperature_c": { "warn": 80.0, "critical": 90.0 },
+    "heatsink_temp_c": { "warn": 80.0, "critical": 90.0 },
+    "vibration_rms_mm_s": { "warn": 4.5, "critical": 7.1 },
+    "vibration_rms_g": { "warn": 0.10, "critical": 0.20 },
+    "output_current_a": { "warn": 11.0, "critical": 12.0 }
+  },
+  "_notes": [
+    "Addresses are Danfoss parameter-number x 10 for the built-in Modbus RTU interface.",
+    "P16-14 = 16140, P16-13 = 16130, P16-12 = 16120, P16-17 = 16170, P16-30 = 16300, P16-34 = 16340.",
+    "Holding-register numbering differs by one between some tools: if the drive answers exception 2",
+    "(illegal data address), retry the same parameter with the address minus 1 using tools/modbus_probe.py.",
+    "Set P8-30 = Modbus RTU, P8-31 = slave id, P8-32 = baud, P8-33 = parity, P8-34 = stop bits on the drive.",
+    "Scales must be confirmed against the drive's LCP display for your firmware before trusting the values.",
+    "This gateway is read-only. Do not add write/control registers to this file."
+  ]
+}
