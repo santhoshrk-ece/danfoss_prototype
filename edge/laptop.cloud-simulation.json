@@ -1,0 +1,17 @@
+{
+  "gateway_id": "laptop-gateway-01",
+  "site_id": "cloud-demo",
+  "drive_id": "FC301-CLOUD-SIM-01",
+  "tenant_id": "danfoss-demo",
+  "poll_interval_seconds": 5,
+  "simulation": true,
+  "spool_path": "data/cloud-gateway-outbox.db",
+  "max_outbox_rows": 20000,
+  "cloud": {
+    "ingest_url": "https://danfoss-drivewatch.onrender.com/api/v1/ingest/telemetry",
+    "token_env": "FC301_GATEWAY_TOKEN",
+    "require_token": true,
+    "timeout_seconds": 15
+  },
+  "sensors": {}
+}
