@@ -1,8 +1,13 @@
 # Bench bring-up and acceptance tests
 
-This is the physical commissioning checklist for the 4.5 kW Danfoss drive. Work
-through it in order. Do not trust a cloud value until it has been compared with the
-drive's LCP display or a reference instrument.
+This is the physical commissioning checklist for the Danfoss FC-302 5.5 kW drive
+(`FC-302P5K5T5E20H2BGXXXXSXXXXAXBXCXXXXDX`, P/N 131B0071, 3x380-500 V, 13 A rated
+output). Work through it in order. Do not trust a cloud value until it has been
+compared with the drive's LCP display or a reference instrument.
+
+Current phase: **sensors-only physical telemetry** (DS18B20 + MPU6050) on a
+Raspberry Pi 3 Model B V1.2, using `edge/pi3-sensors-only.json`. Modbus sections
+below apply once the isolated USB-RS485 adapter is available.
 
 > **Safety first.** Wiring the drive terminals requires the drive to be powered
 > down and the DC link discharged. Use lockout/tagout, wait the time stated in the
@@ -16,7 +21,7 @@ drive's LCP display or a reference instrument.
 
 | Item | Notes |
 | --- | --- |
-| Raspberry Pi 4 (2 GB+) | Pi 4B is fine; a Pi 3B+ also works |
+| Raspberry Pi 3 Model B V1.2 (1 GB) | Verified; Pi 4B also works (same 40-pin GPIO) |
 | microSD 16 GB+ (A1/A2) | Use a good card; the outbox writes continuously |
 | Official Pi power supply | Undervoltage causes serial/I2C dropouts |
 | USB-RS485 adapter | Prefer an **isolated** FTDI/CH340 adapter |
@@ -89,6 +94,55 @@ Mount the module **rigidly** to the motor or drive enclosure with a thin, hard
 coupling (epoxy or a metal stud). Foam or a loose zip tie adds a mechanical
 resonance and ruins the spectrum. Align one axis radially and one axially if you
 want to compare directions later. Record the orientation in the site notes.
+
+### 2.4 Sensors-only Pi 3 deployment (current phase)
+
+Verified hardware: Raspberry Pi 3 Model B V1.2, DS18B20 `28-00000079e5b7` on
+GPIO4, MPU6050 at I2C 0x68. The gateway runs with `simulation: false` and **no**
+`modbus` block, so it uploads `PHYSICAL` temperature and vibration data while
+leaving drive electrical fields and `run_state` absent until the RS-485 adapter
+is wired.
+
+On the Pi, as root:
+
+```bash
+sudo apt install -y python3-venv python3-pip i2c-tools
+sudo raspi-config nonint do_i2c 0
+sudo raspi-config nonint do_onewire 0
+sudo reboot
+
+ls /sys/bus/w1/devices/            # expect 28-00000079e5b7
+i2cdetect -y 1                     # expect 68
+
+sudo useradd --system --home /var/lib/fc301-gateway --shell /usr/sbin/nologin fc301gw
+sudo usermod -aG dialout,i2c fc301gw
+sudo mkdir -p /opt/fc301-gateway /etc/fc301-gateway /var/lib/fc301-gateway
+sudo chown -R fc301gw:fc301gw /var/lib/fc301-gateway
+sudo cp -r edge/* /opt/fc301-gateway/
+sudo python3 -m venv /opt/fc301-gateway/venv
+sudo /opt/fc301-gateway/venv/bin/pip install -r /opt/fc301-gateway/requirements.txt
+sudo /opt/fc301-gateway/venv/bin/pip install -r /opt/fc301-gateway/requirements-sensors.txt
+sudo cp /opt/fc301-gateway/pi3-sensors-only.json /etc/fc301-gateway/config.json
+sudo cp /opt/fc301-gateway/fc301-gateway.service /opt/fc301-gateway/fc301-vibration.service /etc/systemd/system/
+
+# Secret lives only on the Pi, never in the repo (mode 600):
+sudo install -m 600 -o fc301gw -g fc301gw /dev/null /etc/fc301-gateway/gateway.env
+sudo bash -c 'echo "FC301_GATEWAY_TOKEN=<gateway-token>" > /etc/fc301-gateway/gateway.env'
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now fc301-vibration.service fc301-gateway.service
+```
+
+Substitute the real gateway token in `gateway.env`. Before enabling the services,
+check the sensor payload and token with:
+
+```bash
+set -a; . /etc/fc301-gateway/gateway.env; set +a
+sudo -E /opt/fc301-gateway/venv/bin/python /opt/fc301-gateway/gateway.py --config /etc/fc301-gateway/config.json --once
+```
+
+Then enable the services and verify delivery with `journalctl -u fc301-gateway -f`
+and the outbox depth check in section 7.
 
 ## 3. Drive configuration
 
@@ -205,11 +259,11 @@ Update both places:
   (local indication only)
 
 Record the date, load, drive speed and values used in the site log. Example
-starting points for a small 4.5 kW machine (replace after the baseline):
+starting points for the 5.5 kW FC-302 machine (replace after the baseline):
 
 | Signal | Warning | Critical | Basis |
 | --- | --- | --- | --- |
-| Output current | 11.0 A | 12.0 A | ~10 A nameplate; confirm FLA |
+| Output current | 13.0 A | 14.0 A | Provisional drive-side limit from 13 A rated output; tighten to motor FLA once known |
 | Motor housing temp | 80 degC | 90 degC | Housing, not winding |
 | Heatsink temp | 80 degC | 90 degC | Drive trips near 100 degC |
 | Vibration velocity | 4.5 mm/s | 7.1 mm/s | Illustrative ISO 10816 class I |
@@ -235,9 +289,10 @@ sudo -u fc301gw sqlite3 /var/lib/fc301-gateway/outbox.db "SELECT COUNT(*) FROM o
 
 ## 8. Commissioning checklist
 
-- [ ] Drive terminals 61/68/69 wired, shielded, 120 ohm at both ends
-- [ ] P8-30..P8-34 set and verified after a power cycle
-- [ ] Register addresses and scales verified at 10/25/50 Hz against the LCP
+- [ ] DS18B20 + MPU6050 phase: cloud shows `PHYSICAL` with fresh sensor values
+- [ ] Drive terminals 61/68/69 wired, shielded, 120 ohm at both ends (pending RS-485 adapter)
+- [ ] P8-30..P8-34 set and verified after a power cycle (pending RS-485 adapter)
+- [ ] Register addresses and scales verified at 10/25/50 Hz against the LCP (pending RS-485 adapter)
 - [ ] DS18B20 CRC `YES`, reading compared with a reference
 - [ ] MPU6050 detected at 0x68, rigidly mounted, orientation recorded
 - [ ] Running-speed FFT peak matches the expected 1x

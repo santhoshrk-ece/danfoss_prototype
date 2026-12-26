@@ -1,10 +1,10 @@
 # DriveWatch - centralized Danfoss drive monitoring
 
-Read-only remote condition monitoring for a Danfoss FC 301/302 drive, built from
-the existing DIA_2027 prototype. A Raspberry Pi 4 at the bench reads the drive over
-Modbus RTU, samples a DS18B20 and an MPU6050, queues every message locally, and
-uploads it over HTTPS to a FastAPI service on Render. Telemetry is stored in
-Supabase Postgres and shown on a small web dashboard.
+Read-only remote condition monitoring for a Danfoss FC-302 5.5 kW drive, built from
+the existing DIA_2027 prototype. A Raspberry Pi 3 Model B V1.2 at the bench samples
+a DS18B20 and an MPU6050 (Modbus RTU to follow when the RS-485 adapter arrives),
+queues every message locally, and uploads it over HTTPS to a FastAPI service on
+Render. Telemetry is stored in Supabase Postgres and shown on a small web dashboard.
 
 **This service cannot start, stop, reset or write to the drive.** It only reads
 approved holding registers and local sensors.
@@ -17,8 +17,8 @@ approved holding registers and local sensors.
 |          |                   |          |    /api/v1/...  JSON API          |
 |  USB-RS485 / RS485 HAT       |  HTTPS   |    X-Gateway-Token on ingest      |
 |          |                   | -------> |             |                     |
-|  Raspberry Pi 4              |          |             v                     |
-|    Modbus poll (5 s)         |          |  Supabase Postgres                |
+|  Raspberry Pi 3 Model B V1.2 |          |             v                     |
+|    Modbus poll (5 s, later)  |          |  Supabase Postgres                |
 |    DS18B20 motor housing     |          |    telemetry (wide row / upload)  |
 |    MPU6050 vibration features|          |    events, audit_log              |
 |    SQLite outbox (queue)     |          |    notification_log               |
@@ -45,6 +45,7 @@ so the dashboard can be run on a laptop with no infrastructure.
 | `edge/sensors/ds18b20_read.py` | 1-Wire sensor discovery / read helper |
 | `edge/tools/modbus_probe.py` | Read-only register verification tool |
 | `edge/config.example.json` | Gateway configuration with planned registers |
+| `edge/pi3-sensors-only.json` | Physical sensors-only config for the Pi 3 (no Modbus yet) |
 | `edge/laptop.simulation.json` | Simulation config for a laptop |
 | `render.yaml` | Render blueprint |
 | `tools/smoke_test.py` | End-to-end API smoke test |

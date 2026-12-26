@@ -1,0 +1,34 @@
+{
+  "gateway_id": "pi3-bench-01",
+  "site_id": "bench-lab",
+  "drive_id": "FC302-BENCH-01",
+  "tenant_id": "danfoss-demo",
+  "poll_interval_seconds": 5,
+  "simulation": false,
+  "spool_path": "/var/lib/fc301-gateway/outbox.db",
+  "max_outbox_rows": 200000,
+  "cloud": {
+    "ingest_url": "https://danfoss-drivewatch.onrender.com/api/v1/ingest/telemetry",
+    "token_env": "FC301_GATEWAY_TOKEN",
+    "require_token": true,
+    "timeout_seconds": 15,
+    "ca_bundle": null
+  },
+  "sensors": {
+    "ds18b20_device": "/sys/bus/w1/devices/28-00000079e5b7/w1_slave",
+    "condition_file": "/var/lib/fc301-gateway/condition.json",
+    "condition_max_age_seconds": 15
+  },
+  "local_limits": {
+    "motor_temperature_c": { "warn": 80.0, "critical": 90.0 },
+    "vibration_rms_mm_s": { "warn": 4.5, "critical": 7.1 },
+    "vibration_rms_g": { "warn": 0.10, "critical": 0.20 }
+  },
+  "_notes": [
+    "Sensors-only physical mode for Raspberry Pi 3 Model B V1.2: DS18B20 + MPU6050.",
+    "No modbus block until the isolated USB-RS485 adapter is wired to terminals 61/68/69.",
+    "Drive: Danfoss FC-302P5K5T5E20H2BGXXXXSXXXXAXBXCXXXXDX (5.5 kW, 13 A rated output).",
+    "Cloud tag is PHYSICAL (not SIMULATED); run_state and drive electrical readouts are absent until Modbus is added.",
+    "Store FC301_GATEWAY_TOKEN in /etc/fc301-gateway/gateway.env (mode 600), never in this file."
+  ]
+}

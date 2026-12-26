@@ -140,8 +140,8 @@ Create **New -> Web Service** with:
 
 ## 6. Prepare the Raspberry Pi
 
-Use Raspberry Pi OS Lite (64-bit, Bookworm) and a 16 GB+ card. The Pi 4 is
-over-specified for this workload, which is fine.
+Use Raspberry Pi OS Lite (64-bit, Bookworm) and a 16 GB+ card. Verified on a
+Raspberry Pi 3 Model B V1.2 (1 GB); a Pi 4 also works.
 
 ```bash
 sudo apt update && sudo apt upgrade -y
@@ -175,7 +175,10 @@ sudo python3 -m venv /opt/fc301-gateway/venv
 sudo /opt/fc301-gateway/venv/bin/pip install -r /opt/fc301-gateway/requirements.txt
 sudo /opt/fc301-gateway/venv/bin/pip install -r /opt/fc301-gateway/requirements-sensors.txt
 
-sudo cp /opt/fc301-gateway/config.example.json /etc/fc301-gateway/config.json
+# Sensors-only phase (no RS-485 adapter yet): copy the ready-made Pi 3 config.
+sudo cp /opt/fc301-gateway/pi3-sensors-only.json /etc/fc301-gateway/config.json
+# Full phase (after wiring RS-485): use config.example.json instead.
+# sudo cp /opt/fc301-gateway/config.example.json /etc/fc301-gateway/config.json
 sudo nano /etc/fc301-gateway/config.json
 ```
 

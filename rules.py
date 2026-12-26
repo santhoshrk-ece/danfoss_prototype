@@ -2,8 +2,9 @@
 
 These are deliberately declarative so that site engineers can review the limits
 without reading application code. Every value here is a PROTOTYPE placeholder for
-the bench drive (Danfoss FC 301/302, 4.5 kW, ~400 V, 50 Hz, 4-pole motor) and must
-be replaced with approved motor/drive/sensor limits before any real use.
+the bench drive (Danfoss FC-302 5.5 kW, 13 A rated output, 3x380-500 V, 50 Hz;
+motor nameplate pending) and must be replaced with approved motor/drive/sensor
+limits before any real use.
 
 Rules are not a safety function and never replace the drive's built-in protection.
 """
@@ -20,9 +21,9 @@ PERSISTENCE_SAMPLES = max(1, int(os.getenv("RULE_PERSISTENCE_SAMPLES", "3")))
 LIMITS: dict[str, dict[str, Any]] = {
     "output_current_a": {
         "label": "Output current",
-        "warn_high": 11.0,
-        "critical_high": 12.0,
-        "note": "Placeholder for ~10 A rated drive current; confirm against the motor nameplate.",
+        "warn_high": 13.0,
+        "critical_high": 14.0,
+        "note": "Provisional drive-side limit from the FC-302 13 A rated output; tighten to the motor FLA once the motor nameplate is supplied.",
     },
     "motor_temperature_c": {
         "label": "Motor housing temperature",

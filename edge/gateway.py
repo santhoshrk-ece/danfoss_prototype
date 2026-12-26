@@ -2,7 +2,8 @@
 """Read-only Danfoss FC 301/302 Raspberry Pi edge gateway.
 
 Cycle:
-  1. Poll approved Modbus RTU holding registers (read-only).
+  1. Poll approved Modbus RTU holding registers when a modbus block is configured
+     (read-only; sensors-only mode works without one).
   2. Read a DS18B20 motor housing temperature.
   3. Read vibration features written by sensors/mpu6050_features.py.
   4. Validate, attach drive/site/gateway identity and an original timestamp.
@@ -341,9 +342,10 @@ def build_payload(config: dict[str, Any], reader: ModbusReader | None, sequence:
         measurements = simulated_measurements()
         source = "simulated"
     else:
-        if reader is None:
-            raise RuntimeError("No Modbus reader initialised")
-        measurements = reader.read()
+        if reader is not None:
+            measurements = reader.read()
+        else:
+            measurements = {}
         measurements.update(read_ds18b20(config.get("sensors", {}).get("ds18b20_device")))
         measurements.update(
             read_condition_file(
@@ -436,7 +438,7 @@ class Uploader:
 def run(config: dict[str, Any]) -> None:
     global RUNNING
     outbox = Outbox(config.get("spool_path", "/var/lib/fc301-gateway/outbox.db"), int(config.get("max_outbox_rows", 200_000)))
-    reader = None if config.get("simulation", False) else ModbusReader(config["modbus"])
+    reader = ModbusReader(config["modbus"]) if (not config.get("simulation", False) and config.get("modbus")) else None
     uploader = Uploader(config["cloud"])
     interval = max(1.0, float(config.get("poll_interval_seconds", 5)))
     sequence = int(time.time() * 1000) % 1_000_000_000
@@ -489,11 +491,9 @@ def main() -> None:
             raise SystemExit(f"Missing required configuration field: {required}")
     if "ingest_url" not in config.get("cloud", {}):
         raise SystemExit("Missing required configuration field: cloud.ingest_url")
-    if not config.get("simulation", False) and "modbus" not in config:
-        raise SystemExit("Missing required configuration field: modbus (or set simulation=true)")
 
     if args.once:
-        reader = None if config.get("simulation", False) else ModbusReader(config["modbus"])
+        reader = ModbusReader(config["modbus"]) if (not config.get("simulation", False) and config.get("modbus")) else None
         print(json.dumps(build_payload(config, reader, 0), indent=2))
         return
 
