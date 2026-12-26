@@ -74,7 +74,7 @@ def main() -> int:
         if not devices:
             print("No DS18B20 found. Pass --device or enable the 1-Wire overlay.", file=sys.stderr)
             return 1
-        device = str(devices[0])
+        device = devices[0]
         print(f"Using {device.parent.name}", file=sys.stderr)
 
     failures = 0
