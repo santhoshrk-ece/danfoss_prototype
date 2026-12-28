@@ -180,15 +180,27 @@ The planned readouts use Danfoss parameter numbers x 10:
 
 Procedure:
 
-1. Stop the motor. Probe the status word and DC-link voltage:
+0. Stop `fc301-gateway` before probing so two processes do not share `/dev/ttyUSB0`:
 
    ```bash
-   python3 edge/tools/modbus_probe.py --port /dev/ttyUSB0 --parameter 16-03 --parameter 16-30 --minus-one
+   sudo systemctl stop fc301-gateway.service
    ```
 
-2. If an address returns an exception, try the `address - 1` variant printed by
-   `--minus-one`. Holding-register numbering differs by one between some tools and
-   manuals.
+1. Probe the standard readouts in one pass (tests `address` and `address - 1` as
+   both `uint16` and `uint32`, and prints exception codes):
+
+   ```bash
+   sudo -u fc301gw /opt/fc301-gateway/venv/bin/python \
+     /opt/fc301-gateway/tools/modbus_probe.py --port /dev/ttyUSB0 --both
+   ```
+
+2. If `NO RESPONSE` / timeouts appear instead of `code=2` (illegal data address),
+   check wiring (61 COM, 68 D+, 69 D−, or swapped A/B polarity), 120 ohm termination,
+   slave id, and baud/parity (`--baud`, `--parity`, `--stopbits`, `--slave`).
+   `code=2` on `address` and a valid read on `address - 1` means the drive uses
+   0-based holding-register addresses (`parameter * 10 - 1`). Always use the
+   `uint16` vs `uint32` size that matches the LCP display (reading only one half of
+   a 32-bit value gives wrong results).
 3. Run at 10, 25 and 50 Hz. At each speed compare frequency, current, voltage,
    power and speed with the LCP. Record raw register value and scale.
 4. Decode the alarm/warning words with `--count 2 --kind uint32` while the drive is
@@ -290,9 +302,9 @@ sudo -u fc301gw sqlite3 /var/lib/fc301-gateway/outbox.db "SELECT COUNT(*) FROM o
 ## 8. Commissioning checklist
 
 - [ ] DS18B20 + MPU6050 phase: cloud shows `PHYSICAL` with fresh sensor values
-- [ ] Drive terminals 61/68/69 wired, shielded, 120 ohm at both ends (pending RS-485 adapter)
-- [ ] P8-30..P8-34 set and verified after a power cycle (pending RS-485 adapter)
-- [ ] Register addresses and scales verified at 10/25/50 Hz against the LCP (pending RS-485 adapter)
+- [ ] Drive terminals 61/68/69 wired, shielded, 120 ohm at both ends
+- [ ] P8-30..P8-34 set and verified after a power cycle
+- [ ] Register addresses and scales verified at 0/10/25/50 Hz against the LCP
 - [ ] DS18B20 CRC `YES`, reading compared with a reference
 - [ ] MPU6050 detected at 0x68, rigidly mounted, orientation recorded
 - [ ] Running-speed FFT peak matches the expected 1x

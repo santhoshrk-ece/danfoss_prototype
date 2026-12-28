@@ -46,6 +46,7 @@ so the dashboard can be run on a laptop with no infrastructure.
 | `edge/tools/modbus_probe.py` | Read-only register verification tool |
 | `edge/config.example.json` | Gateway configuration with planned registers |
 | `edge/pi3-sensors-only.json` | Physical sensors-only config for the Pi 3 (no Modbus yet) |
+| `edge/pi3-drive.json` | Pi 3 physical config template including Modbus (verify addresses/scales first) |
 | `edge/laptop.simulation.json` | Simulation config for a laptop |
 | `render.yaml` | Render blueprint |
 | `tools/smoke_test.py` | End-to-end API smoke test |

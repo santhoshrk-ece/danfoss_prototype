@@ -65,18 +65,25 @@ def read(client: Any, address: int, count: int, slave: int) -> Any:
         return client.read_holding_registers(address=address, count=count, slave=slave)
 
 
-def show(client: Any, address: int, count: int, kind: str, slave: int) -> bool:
-    result = read(client, address, count, slave)
-    if result.isError() or len(result.registers) < count:
-        print(f"  0x{address:04X} ({address:5d})  NO RESPONSE / EXCEPTION")
+def show(client: Any, address: int, count: int, kind: str, slave: int, label_prefix: str = "") -> bool:
+    try:
+        result = read(client, address, count, slave)
+    except Exception as exc:
+        print(f"{label_prefix}0x{address:04X} ({address:5d})  COMM ERROR: {type(exc).__name__}: {exc}")
         return False
-    raw = list(result.registers)
+    regs = getattr(result, "registers", None)
+    if result.isError() or regs is None or len(regs) < count:
+        code = getattr(result, "code", None)
+        detail = str(result)[:100]
+        print(f"{label_prefix}0x{address:04X} ({address:5d})  EXCEPTION code={code}: {detail}")
+        return False
+    raw = list(regs)
     try:
         value = decode(raw, kind)
     except (ValueError, struct.error) as exc:
-        print(f"  0x{address:04X} ({address:5d})  raw={raw}  decode failed: {exc}")
+        print(f"{label_prefix}0x{address:04X} ({address:5d})  raw={raw}  decode failed: {exc}")
         return False
-    print(f"  0x{address:04X} ({address:5d})  raw={raw}  {kind}={value}")
+    print(f"{label_prefix}0x{address:04X} ({address:5d})  raw={raw}  {kind}={value}")
     return True
 
 
@@ -94,6 +101,11 @@ def main() -> int:
     parser.add_argument("--kind", default="uint16", choices=["uint16", "int16", "uint32", "int32", "float32"])
     parser.add_argument("--parameter", action="append", default=[], help="Danfoss parameter, e.g. 16-14 (repeatable)")
     parser.add_argument("--minus-one", action="store_true", help="also probe address-1 (holding-register offset ambiguity)")
+    parser.add_argument(
+        "--both",
+        action="store_true",
+        help="for each parameter, probe both address and address-1 as uint16 and uint32 (compare with LCP)",
+    )
     parser.add_argument("--scan", nargs=2, type=lambda value: int(value, 0), metavar=("START", "END"))
     parser.add_argument("--step", type=int, default=10)
     args = parser.parse_args()
@@ -124,17 +136,29 @@ def main() -> int:
         if args.scan:
             start, end = args.scan
             targets.extend(range(start, end + 1, max(1, args.step)))
+        if args.both and not targets:
+            targets.extend(parse_parameter(p) for p in ("16-03", "16-10", "16-12", "16-13", "16-14", "16-17", "16-30", "16-34"))
 
         if not targets:
-            parser.error("provide --parameter, --address or --scan")
+            parser.error("provide --parameter, --address, --scan or --both")
 
         for address in targets:
-            label = f"parameter {address / 10:.0f}" if address % 10 == 0 else f"address {address}"
+            number = address // 10
+            if address % 10 == 0 and number >= 1000:
+                label = f"parameter {number // 100}-{number % 100:02d}"
+            else:
+                label = f"address {address}"
             print(f"{label}:")
-            if show(client, address, args.count, args.kind, args.slave):
-                found += 1
-            if args.minus_one and show(client, address - 1, args.count, args.kind, args.slave):
-                found += 1
+            if args.both:
+                for addr in (address, address - 1):
+                    for kind, count in (("uint16", 1), ("uint32", 2)):
+                        if show(client, addr, count, kind, args.slave, label_prefix="  "):
+                            found += 1
+            else:
+                if show(client, address, args.count, args.kind, args.slave, label_prefix="  "):
+                    found += 1
+                if args.minus_one and show(client, address - 1, args.count, args.kind, args.slave, label_prefix="  "):
+                    found += 1
     finally:
         client.close()
 

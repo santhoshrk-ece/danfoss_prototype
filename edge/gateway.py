@@ -158,6 +158,8 @@ class ModbusReader:
         if ModbusSerialClient is None:
             raise RuntimeError("pymodbus is not installed; run: pip install -r edge/requirements.txt")
         self.settings = settings
+        self.last_failed = 0
+        self.last_total = 0
         self.client = ModbusSerialClient(
             port=settings["port"],
             baudrate=int(settings.get("baudrate", 9600)),
@@ -177,7 +179,9 @@ class ModbusReader:
         slave = int(self.settings.get("slave_id", 1))
         readings: dict[str, dict[str, Any]] = {}
 
-        for name, spec in self.settings.get("registers", {}).items():
+        registers = self.settings.get("registers", {})
+        failed = 0
+        for name, spec in registers.items():
             address = spec.get("address")
             if not isinstance(address, int) or address < 0:
                 raise ValueError(
@@ -186,12 +190,9 @@ class ModbusReader:
                 )
             count = int(spec.get("count", 1))
             result = _read_holding(self.client, address, count, slave)
-            if result.isError() or len(result.registers) < count:
-                readings[name] = {
-                    "value": 0.0,
-                    "unit": spec.get("unit"),
-                    "quality": "BAD",
-                }
+            if result.isError() or not getattr(result, "registers", None) or len(result.registers) < count:
+                # Omit failed readouts instead of writing a bogus 0.0 into wide columns.
+                failed += 1
                 continue
             raw = _decode(result.registers, spec)
             readings[name] = {
@@ -200,9 +201,8 @@ class ModbusReader:
                 "quality": "GOOD",
             }
 
-        # Any Modbus exception means the pictures above are stale as a set.
-        if readings and all(item["quality"] == "BAD" for item in readings.values()):
-            raise ConnectionError("All Modbus reads failed; check bus wiring, slave ID and serial settings")
+        self.last_total = len(registers)
+        self.last_failed = failed
         return readings
 
 
@@ -342,10 +342,24 @@ def build_payload(config: dict[str, Any], reader: ModbusReader | None, sequence:
         measurements = simulated_measurements()
         source = "simulated"
     else:
+        measurements: dict[str, dict[str, Any]] = {}
         if reader is not None:
-            measurements = reader.read()
-        else:
-            measurements = {}
+            try:
+                measurements.update(reader.read())
+                if reader.last_total and reader.last_failed == 0:
+                    modbus_state = "OK"
+                elif reader.last_total and reader.last_failed == reader.last_total:
+                    modbus_state = "UNAVAILABLE"
+                else:
+                    modbus_state = f"PARTIAL_FAIL_{reader.last_failed}_OF_{reader.last_total}"
+            except Exception as exc:
+                LOG.warning("Modbus poll failed; uploading sensor data only this cycle: %s", exc)
+                modbus_state = "COMM_ERROR"
+            measurements["modbus_status"] = {
+                "value": modbus_state,
+                "unit": None,
+                "quality": "GOOD",
+            }
         measurements.update(read_ds18b20(config.get("sensors", {}).get("ds18b20_device")))
         measurements.update(
             read_condition_file(

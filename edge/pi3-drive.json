@@ -1,0 +1,118 @@
+{
+  "gateway_id": "pi3-bench-01",
+  "site_id": "bench-lab",
+  "drive_id": "FC302-BENCH-01",
+  "tenant_id": "danfoss-demo",
+  "poll_interval_seconds": 5,
+  "simulation": false,
+  "spool_path": "/var/lib/fc301-gateway/outbox.db",
+  "max_outbox_rows": 200000,
+  "cloud": {
+    "ingest_url": "https://danfoss-drivewatch.onrender.com/api/v1/ingest/telemetry",
+    "token_env": "FC301_GATEWAY_TOKEN",
+    "require_token": true,
+    "timeout_seconds": 15,
+    "ca_bundle": null
+  },
+  "modbus": {
+    "port": "/dev/ttyUSB0",
+    "baudrate": 9600,
+    "parity": "E",
+    "stopbits": 1,
+    "bytesize": 8,
+    "timeout_seconds": 1,
+    "slave_id": 1,
+    "registers": {
+      "status_word": {
+        "address": 16030,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "bitfield"
+      },
+      "output_frequency_hz": {
+        "address": 16130,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 0.01,
+        "unit": "Hz"
+      },
+      "output_current_a": {
+        "address": 16140,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 0.01,
+        "unit": "A"
+      },
+      "output_voltage_v": {
+        "address": 16120,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 0.1,
+        "unit": "V"
+      },
+      "power_kw": {
+        "address": 16100,
+        "count": 2,
+        "kind": "uint32",
+        "scale": 0.01,
+        "unit": "kW"
+      },
+      "dc_link_voltage_v": {
+        "address": 16300,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "V"
+      },
+      "speed_rpm": {
+        "address": 16170,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "rpm"
+      },
+      "heatsink_temp_c": {
+        "address": 16340,
+        "count": 1,
+        "kind": "uint16",
+        "scale": 1,
+        "unit": "degC"
+      },
+      "alarm_code": {
+        "address": 16900,
+        "count": 2,
+        "kind": "uint32",
+        "scale": 1,
+        "unit": "bitfield"
+      },
+      "warning_code": {
+        "address": 16920,
+        "count": 2,
+        "kind": "uint32",
+        "scale": 1,
+        "unit": "bitfield"
+      }
+    }
+  },
+  "sensors": {
+    "ds18b20_device": "/sys/bus/w1/devices/28-00000079e5b7/w1_slave",
+    "condition_file": "/var/lib/fc301-gateway/condition.json",
+    "condition_max_age_seconds": 15
+  },
+  "local_limits": {
+    "motor_temperature_c": { "warn": 80.0, "critical": 90.0 },
+    "heatsink_temp_c": { "warn": 80.0, "critical": 90.0 },
+    "vibration_rms_mm_s": { "warn": 4.5, "critical": 7.1 },
+    "vibration_rms_g": { "warn": 0.10, "critical": 0.20 },
+    "output_current_a": { "warn": 13.0, "critical": 14.0 }
+  },
+  "_notes": [
+    "Pi 3B V1.2 physical mode with DS18B20, MPU6050 and Modbus RTU to FC-302.",
+    "BEFORE ENABLING: verify every address/kind/scale with tools/modbus_probe.py --both against the LCP.",
+    "If drive uses 0-based addresses (parameter x 10 - 1), subtract 1 from every address above.",
+    "If a register is 32-bit (uint32), set count=2 and kind='uint32'; power_kw above uses uint32 as an example.",
+    "modbus_status extra field reports OK, PARTIAL_FAIL_..., UNAVAILABLE or COMM_ERROR.",
+    "If Modbus is unavailable, DS18B20 and MPU6050 values still upload; failed registers are omitted, never 0.0."
+  ]
+}
